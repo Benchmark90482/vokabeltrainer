@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vokabeltrainer</title>
+
+<link rel="manifest" href="data:application/manifest+json,{
+  &quot;name&quot;:&quot;Vokabeltrainer&quot;,
+  &quot;short_name&quot;:&quot;Vokabeln&quot;,
+  &quot;start_url&quot;:&quot;./&quot;,
+  &quot;display&quot;:&quot;standalone&quot;,
+  &quot;background_color&quot;:&quot;#ffffff&quot;,
+  &quot;theme_color&quot;:&quot;#ffffff&quot;
+}">
+
+<style>
+body { font-family: -apple-system; padding: 16px; max-width: 600px; margin: auto; }
+.card { border: 1px solid #ddd; border-radius: 14px; padding: 16px; margin-top: 16px; }
+button { width: 100%; padding: 14px; margin-top: 10px; border-radius: 10px; border: none; font-size: 16px; }
+input, textarea { width: 100%; padding: 12px; margin-top: 10px; font-size: 16px; }
+.good { background: #d4f8d4; }
+.bad { background: #ffd6d6; }
+.small { font-size: 12px; color: gray; }
+</style>
+</head>
+
+<body>
+
+<h2>📚 Vokabeltrainer</h2>
+
+<p class="small">Format: englisch - deutsch</p>
+
+<textarea id="box" rows="5" placeholder="apple - Apfel"></textarea>
+<button onclick="save()">Start</button>
+
+<div class="card" id="app" style="display:none;">
+<h3 id="q"></h3>
+
+<input id="a" placeholder="Antwort">
+
+<button onclick="check()">Prüfen</button>
+<button onclick="next()">Weiter</button>
+
+<p id="r"></p>
+<p class="small" id="s"></p>
+</div>
+
+<script>
+let words = JSON.parse(localStorage.getItem("vocab") || "[]");
+let current;
+let right = 0;
+let wrong = 0;
+
+function save() {
+    let lines = document.getElementById("box").value.trim().split("\n");
+
+    words = lines.map(l => {
+        let p = l.split("-");
+        return {
+            eng: p[0].trim(),
+            deu: p[1].trim(),
+            w: 0
+        };
+    });
+
+    localStorage.setItem("vocab", JSON.stringify(words));
+    document.getElementById("app").style.display = "block";
+    next();
+}
+
+function pick() {
+    let pool = [];
+
+    words.forEach(w => {
+        let weight = 1 + w.w * 3;
+        for (let i = 0; i < weight; i++) pool.push(w);
+    });
+
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function next() {
+    current = pick();
+    let rev = Math.random() > 0.5;
+
+    if (rev) {
+        current.ask = current.deu;
+        current.sol = current.eng;
+        document.getElementById("q").innerText = "Deutsch: " + current.ask;
+    } else {
+        current.ask = current.eng;
+        current.sol = current.deu;
+        document.getElementById("q").innerText = "Englisch: " + current.ask;
+    }
+
+    document.getElementById("a").value = "";
+    document.getElementById("r").innerText = "";
+    update();
+}
+
+function check() {
+    let ans = document.getElementById("a").value.trim().toLowerCase();
+    let sol = current.sol.toLowerCase();
+
+    if (ans === sol) {
+        right++;
+        current.w = Math.max(0, current.w - 1);
+        document.getElementById("r").innerText = "✅ Richtig";
+        document.getElementById("r").className = "good";
+    } else {
+        wrong++;
+        current.w++;
+        document.getElementById("r").innerText = "❌ Falsch: " + current.sol;
+        document.getElementById("r").className = "bad";
+    }
+
+    localStorage.setItem("vocab", JSON.stringify(words));
+    update();
+}
+
+function update() {
+    let t = right + wrong;
+    let p = t ? ((right / t) * 100).toFixed(1) : 0;
+
+    document.getElementById("s").innerText =
+        `✔ ${right} | ✖ ${wrong} | ${p}%`;
+}
+</script>
+
+</body>
+</html>
